@@ -11,5 +11,9 @@ data:
   RETAIL_CART_PERSISTENCE_PROVIDER: "dynamodb"
   RETAIL_CART_PERSISTENCE_DYNAMODB_TABLE_NAME: "Items"
   RETAIL_CART_PERSISTENCE_DYNAMODB_ENDPOINT: "http://carts-dynamodb.retail-data.svc.cluster.local:8000"
-  RETAIL_CART_PERSISTENCE_DYNAMODB_CREATE_TABLE: "true"
+  # Table creation is handled once by 03-data-tier/dynamodb/init-table-job.yaml;
+  # setting "true" here would delete and recreate the Items table on every pod startup/scale-out.
+  RETAIL_CART_PERSISTENCE_DYNAMODB_CREATE_TABLE: "false"
   AWS_REGION: "ap-south-1"
+  SPRING_MAIN_CLOUD_PLATFORM: "KUBERNETES"
+  MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED: "true"

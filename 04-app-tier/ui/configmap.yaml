@@ -13,3 +13,5 @@ data:
   RETAIL_UI_ENDPOINTS_CARTS: "http://carts.retail-app.svc.cluster.local:80"
   RETAIL_UI_ENDPOINTS_ORDERS: "http://orders.retail-app.svc.cluster.local:80"
   RETAIL_UI_ENDPOINTS_CHECKOUT: "http://checkout.retail-app.svc.cluster.local:80"
+  SPRING_MAIN_CLOUD_PLATFORM: "KUBERNETES"
+  MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED: "true"

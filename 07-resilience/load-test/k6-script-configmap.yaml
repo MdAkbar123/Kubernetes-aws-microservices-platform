@@ -32,7 +32,7 @@ data:
         'ui status is 200': (r) => r.status === 200,
       });
 
-      const catRes = http.get(`${CATALOG_URL}/catalogue`);
+      const catRes = http.get(`${CATALOG_URL}/catalog/products`);
       check(catRes, {
         'catalog status is 200': (r) => r.status === 200,
       });

@@ -45,14 +45,10 @@ metadata:
 apiVersion: v1
 kind: Namespace
 metadata:
-   name: cnpg-system
-spec:
+  name: cnpg-system
 ---
 apiVersion: v1
 kind: Namespace
 metadata:
-   name: rabbitmq-system
-spec:
-
-
+  name: rabbitmq-system
 

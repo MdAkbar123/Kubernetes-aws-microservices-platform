@@ -7,6 +7,10 @@ ipam:
 operator:
   replicas: 1
 
+# Allow standard Kubernetes NetworkPolicy ipBlock rules to match cluster nodes (e.g. kube-apiserver on k8s-cp-1)
+policyCIDRMatchMode:
+  - nodes
+
 # Keep Hubble off initially to save RAM on worker nodes; enable later for flow tracing
 hubble:
   enabled: false

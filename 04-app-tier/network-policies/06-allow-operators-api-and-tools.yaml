@@ -1,0 +1,269 @@
+# --- 1. CloudNativePG (orders-postgres) operator, peer replication, and K8s API access ---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-cnpg-operator-and-peers-ingress
+  namespace: retail-data
+  labels:
+    app.kubernetes.io/part-of: retail-store
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: orders-postgres
+  policyTypes:
+    - Ingress
+  ingress:
+    # CNPG controller manager polls instance manager status and metrics on 8000
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: cnpg-system
+      ports:
+        - protocol: TCP
+          port: 8000
+        - protocol: TCP
+          port: 5432
+    # Peer PostgreSQL instances communicate for replication and status when instances > 1
+    - from:
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: orders-postgres
+      ports:
+        - protocol: TCP
+          port: 5432
+        - protocol: TCP
+          port: 8000
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-cnpg-egress-apiserver-and-peers
+  namespace: retail-data
+  labels:
+    app.kubernetes.io/part-of: retail-store
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: orders-postgres
+  policyTypes:
+    - Egress
+  egress:
+    # CNPG instance manager connects to the Kubernetes API server (Service 443 -> CP 6443)
+    - to:
+        - ipBlock:
+            cidr: 10.0.0.0/16
+        - ipBlock:
+            cidr: 10.96.0.0/16
+      ports:
+        - protocol: TCP
+          port: 6443
+        - protocol: TCP
+          port: 443
+    # Peer PostgreSQL instances when instances > 1
+    - to:
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: orders-postgres
+      ports:
+        - protocol: TCP
+          port: 5432
+        - protocol: TCP
+          port: 8000
+---
+# --- 2. RabbitMQ (orders-rabbitmq) operator, peer discovery, and K8s API access ---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-rabbitmq-operator-and-peers-ingress
+  namespace: retail-data
+  labels:
+    app.kubernetes.io/part-of: retail-store
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: orders-rabbitmq
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: rabbitmq-system
+      ports:
+        - protocol: TCP
+          port: 15672
+        - protocol: TCP
+          port: 5672
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: orders-rabbitmq
+      ports:
+        - protocol: TCP
+          port: 4369
+        - protocol: TCP
+          port: 5672
+        - protocol: TCP
+          port: 15672
+        - protocol: TCP
+          port: 25672
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-rabbitmq-egress-apiserver-and-peers
+  namespace: retail-data
+  labels:
+    app.kubernetes.io/part-of: retail-store
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: orders-rabbitmq
+  policyTypes:
+    - Egress
+  egress:
+    # rabbitmq_peer_discovery_k8s queries the Kubernetes API server on startup
+    - to:
+        - ipBlock:
+            cidr: 10.0.0.0/16
+        - ipBlock:
+            cidr: 10.96.0.0/16
+      ports:
+        - protocol: TCP
+          port: 6443
+        - protocol: TCP
+          port: 443
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: orders-rabbitmq
+      ports:
+        - protocol: TCP
+          port: 4369
+        - protocol: TCP
+          port: 5672
+        - protocol: TCP
+          port: 15672
+        - protocol: TCP
+          port: 25672
+---
+# --- 3. DynamoDB table init Job -> carts-dynamodb (TCP 8000) ---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dynamodb-init-egress
+  namespace: retail-data
+  labels:
+    app.kubernetes.io/part-of: retail-store
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: carts-dynamodb-init
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: carts-dynamodb
+      ports:
+        - protocol: TCP
+          port: 8000
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dynamodb-ingress-init
+  namespace: retail-data
+  labels:
+    app.kubernetes.io/part-of: retail-store
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: carts-dynamodb
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: carts-dynamodb-init
+      ports:
+        - protocol: TCP
+          port: 8000
+---
+# --- 4. k6 Load Test Job -> ui & catalog (TCP 8080) ---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-k6-egress-targets
+  namespace: retail-app
+  labels:
+    app.kubernetes.io/part-of: retail-store
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: k6-load-test
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values: ["ui", "catalog"]
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ui-catalog-ingress-from-k6
+  namespace: retail-app
+  labels:
+    app.kubernetes.io/part-of: retail-store
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: ["ui", "catalog"]
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: k6-load-test
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+# --- 5. netshoot-debug -> Kubernetes API server (for testing debug-sa RBAC permissions) ---
+# Deliberately excludes retail-app backends and retail-data DBs so zero-trust blocks can be verified.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-netshoot-egress-apiserver
+  namespace: retail-app
+  labels:
+    app.kubernetes.io/part-of: retail-store
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: netshoot-debug
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 10.0.0.0/16
+        - ipBlock:
+            cidr: 10.96.0.0/16
+      ports:
+        - protocol: TCP
+          port: 6443
+        - protocol: TCP
+          port: 443

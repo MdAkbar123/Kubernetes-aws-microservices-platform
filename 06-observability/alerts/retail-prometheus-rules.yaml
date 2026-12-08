@@ -22,7 +22,9 @@ spec:
 
         - alert: RetailPodNotReady
           expr: |
-            kube_pod_status_ready{namespace=~"retail-app|retail-data", condition="true"} == 0
+            (kube_pod_status_ready{namespace=~"retail-app|retail-data", condition="true"} == 0)
+            and on(namespace, pod)
+            (kube_pod_status_phase{namespace=~"retail-app|retail-data", phase=~"Pending|Running"} == 1)
           for: 3m
           labels:
             severity: critical

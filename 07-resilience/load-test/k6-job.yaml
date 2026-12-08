@@ -39,13 +39,16 @@ spec:
             - "run"
             - "/scripts/loadtest.js"
           env:
+            - name: HOME
+              value: /tmp
             - name: TARGET_URL
               value: "http://ui.retail-app.svc.cluster.local:80"
             - name: CATALOG_URL
               value: "http://catalog.retail-app.svc.cluster.local:80"
+          # Fits within retail-app LimitRange (maxLimitRequestRatio: cpu <= 4, memory <= 4)
           resources:
             requests:
-              cpu: 100m
+              cpu: 150m
               memory: 128Mi
             limits:
               cpu: 500m
@@ -60,7 +63,13 @@ spec:
             - name: script-vol
               mountPath: /scripts
               readOnly: true
+            - name: tmp-volume
+              mountPath: /tmp
       volumes:
         - name: script-vol
           configMap:
             name: retail-k6-script
+        - name: tmp-volume
+          emptyDir:
+            medium: Memory
+            sizeLimit: 64Mi

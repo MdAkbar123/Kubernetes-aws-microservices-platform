@@ -1,0 +1,111 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: carts-dynamodb-init
+  namespace: retail-data
+  labels:
+    app.kubernetes.io/name: carts-dynamodb-init
+    app.kubernetes.io/part-of: retail-store
+    tier: database
+spec:
+  backoffLimit: 3
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: carts-dynamodb-init
+        app.kubernetes.io/part-of: retail-store
+        tier: database
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: OnFailure
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: workload
+                    operator: In
+                    values:
+                      - general
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: create-items-table
+          image: public.ecr.aws/aws-cli/aws-cli:latest
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -eu
+              ENDPOINT="http://carts-dynamodb.retail-data.svc.cluster.local:8000"
+              i=0
+              until aws dynamodb list-tables --endpoint-url "${ENDPOINT}" >/dev/null 2>&1; do
+                i=$((i + 1))
+                if [ "${i}" -ge 30 ]; then
+                  echo "ERROR: Timed out waiting for DynamoDB Local at ${ENDPOINT}" >&2
+                  exit 1
+                fi
+                echo "Waiting for DynamoDB Local (${i}/30)..."
+                sleep 5
+              done
+
+              if aws dynamodb describe-table --table-name Items --endpoint-url "${ENDPOINT}" >/dev/null 2>&1; then
+                echo "Table 'Items' already exists; skipping creation."
+                exit 0
+              fi
+
+              echo "Creating DynamoDB table 'Items' with GSI 'idx_global_customerId'..."
+              aws dynamodb create-table \
+                --endpoint-url "${ENDPOINT}" \
+                --table-name Items \
+                --attribute-definitions \
+                  AttributeName=id,AttributeType=S \
+                  AttributeName=customerId,AttributeType=S \
+                --key-schema AttributeName=id,KeyType=HASH \
+                --provisioned-throughput ReadCapacityUnits=1,WriteCapacityUnits=1 \
+                --global-secondary-indexes '[
+                  {
+                    "IndexName": "idx_global_customerId",
+                    "KeySchema": [{"AttributeName": "customerId", "KeyType": "HASH"}],
+                    "Projection": {"ProjectionType": "ALL"},
+                    "ProvisionedThroughput": {"ReadCapacityUnits": 1, "WriteCapacityUnits": 1}
+                  }
+                ]'
+              echo "DynamoDB table 'Items' created successfully."
+          env:
+            - name: HOME
+              value: /tmp
+            - name: AWS_EC2_METADATA_DISABLED
+              value: "true"
+            - name: AWS_DEFAULT_REGION
+              value: us-west-2
+            - name: AWS_ACCESS_KEY_ID
+              value: local
+            - name: AWS_SECRET_ACCESS_KEY
+              value: local
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp-volume
+              mountPath: /tmp
+      volumes:
+        - name: tmp-volume
+          emptyDir:
+            medium: Memory
+            sizeLimit: 32Mi

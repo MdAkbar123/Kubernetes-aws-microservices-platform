@@ -1,0 +1,19 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: orders-rabbitmq-metrics
+  namespace: observability
+  labels:
+    app.kubernetes.io/part-of: retail-store
+spec:
+  namespaceSelector:
+    matchNames:
+      - retail-data
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: orders-rabbitmq
+  endpoints:
+    - port: prometheus
+      path: /metrics
+      interval: 15s
+      scrapeTimeout: 10s

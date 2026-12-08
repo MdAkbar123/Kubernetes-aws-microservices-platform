@@ -1,27 +1,131 @@
+# Per-service PodDisruptionBudgets in retail-app (each deployment runs >= 2 replicas).
+# A separate PDB per app ensures node drains cannot evict all pods of any single microservice.
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
-  name: retail-app-pdb
+  name: ui-pdb
   namespace: retail-app
   labels:
+    app.kubernetes.io/name: ui
     app.kubernetes.io/part-of: retail-store
 spec:
   minAvailable: 1
   selector:
     matchLabels:
-      app.kubernetes.io/part-of: retail-store
-      tier: application
+      app.kubernetes.io/name: ui
 ---
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
-  name: retail-data-pdb
-  namespace: retail-data
+  name: catalog-pdb
+  namespace: retail-app
   labels:
+    app.kubernetes.io/name: catalog
     app.kubernetes.io/part-of: retail-store
 spec:
   minAvailable: 1
   selector:
     matchLabels:
-      app.kubernetes.io/part-of: retail-store
-      tier: database
+      app.kubernetes.io/name: catalog
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: carts-pdb
+  namespace: retail-app
+  labels:
+    app.kubernetes.io/name: carts
+    app.kubernetes.io/part-of: retail-store
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: carts
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: orders-pdb
+  namespace: retail-app
+  labels:
+    app.kubernetes.io/name: orders
+    app.kubernetes.io/part-of: retail-store
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: orders
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: checkout-pdb
+  namespace: retail-app
+  labels:
+    app.kubernetes.io/name: checkout
+    app.kubernetes.io/part-of: retail-store
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: checkout
+---
+# Per-database PDBs in retail-data.
+# Note: CNPG manages its own PDB for orders-postgres automatically when instances >= 2.
+# For 1-replica stores on k8s-worker-3, minAvailable: 1 blocks accidental eviction
+# (use --disable-eviction only during intentional single-DB-node maintenance).
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: carts-dynamodb-pdb
+  namespace: retail-data
+  labels:
+    app.kubernetes.io/name: carts-dynamodb
+    app.kubernetes.io/part-of: retail-store
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: carts-dynamodb
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: catalog-mysql-pdb
+  namespace: retail-data
+  labels:
+    app.kubernetes.io/name: catalog-mysql
+    app.kubernetes.io/part-of: retail-store
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: catalog-mysql
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: checkout-redis-pdb
+  namespace: retail-data
+  labels:
+    app.kubernetes.io/name: checkout-redis
+    app.kubernetes.io/part-of: retail-store
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: checkout-redis
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: orders-rabbitmq-pdb
+  namespace: retail-data
+  labels:
+    app.kubernetes.io/name: orders-rabbitmq
+    app.kubernetes.io/part-of: retail-store
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: orders-rabbitmq
