@@ -1,0 +1,66 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: retail-store-k6-loadtest
+  namespace: retail-app
+  labels:
+    app.kubernetes.io/name: k6-load-test
+    app.kubernetes.io/part-of: retail-store
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 300
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: k6-load-test
+        app.kubernetes.io/part-of: retail-store
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: workload
+                    operator: In
+                    values:
+                      - general
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: k6
+          image: grafana/k6:1.8.3
+          imagePullPolicy: IfNotPresent
+          args:
+            - "run"
+            - "/scripts/loadtest.js"
+          env:
+            - name: TARGET_URL
+              value: "http://ui.retail-app.svc.cluster.local:80"
+            - name: CATALOG_URL
+              value: "http://catalog.retail-app.svc.cluster.local:80"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: script-vol
+              mountPath: /scripts
+              readOnly: true
+      volumes:
+        - name: script-vol
+          configMap:
+            name: retail-k6-script

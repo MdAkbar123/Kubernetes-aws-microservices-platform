@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: orders-config
+  namespace: retail-app
+  labels:
+    app.kubernetes.io/name: orders
+    app.kubernetes.io/part-of: retail-store
+    tier: application
+data:
+  RETAIL_ORDERS_PERSISTENCE_PROVIDER: "postgres"
+  RETAIL_ORDERS_PERSISTENCE_ENDPOINT: "orders-postgres-rw.retail-data.svc.cluster.local:5432"
+  RETAIL_ORDERS_PERSISTENCE_NAME: "orders"
+  RETAIL_ORDERS_MESSAGING_PROVIDER: "rabbitmq"
+  RETAIL_ORDERS_MESSAGING_RABBITMQ_ADDRESSES: "orders-rabbitmq.retail-data.svc.cluster.local:5672"

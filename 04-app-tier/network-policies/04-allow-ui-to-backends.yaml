@@ -1,0 +1,97 @@
+# Egress from ui to the 4 backend microservices
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ui-egress-backends
+  namespace: retail-app
+  labels:
+    app.kubernetes.io/part-of: retail-store
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: ui
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values: ["catalog", "carts", "orders", "checkout"]
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+# Egress from checkout to orders (order submission during checkout)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-checkout-egress-orders
+  namespace: retail-app
+  labels:
+    app.kubernetes.io/part-of: retail-store
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: checkout
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: orders
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+# Ingress on catalog, carts, checkout from ui
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-backends-ingress-from-ui
+  namespace: retail-app
+  labels:
+    app.kubernetes.io/part-of: retail-store
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: ["catalog", "carts", "checkout"]
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: ui
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+# Ingress on orders from ui and checkout
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-orders-ingress
+  namespace: retail-app
+  labels:
+    app.kubernetes.io/part-of: retail-store
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: orders
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values: ["ui", "checkout"]
+      ports:
+        - protocol: TCP
+          port: 8080

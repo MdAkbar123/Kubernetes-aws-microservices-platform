@@ -1,0 +1,102 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: carts-dynamodb
+  namespace: retail-data
+  labels:
+    app.kubernetes.io/name: carts-dynamodb
+    app.kubernetes.io/part-of: retail-store
+    tier: database
+spec:
+  serviceName: carts-dynamodb
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: carts-dynamodb
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: carts-dynamodb
+        app.kubernetes.io/part-of: retail-store
+        tier: database
+    spec:
+      automountServiceAccountToken: false
+
+      # Isolate onto k8s-worker-3 (tainted with workload=database:NoSchedule)
+      tolerations:
+        - key: workload
+          operator: Equal
+          value: database
+          effect: NoSchedule
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: workload
+                    operator: In
+                    values:
+                      - database
+
+      # Required so non-root user dynamodblocal (UID 1000) can write to the mounted EBS volume
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+
+      containers:
+        - name: dynamodb-local
+          image: amazon/dynamodb-local:3.3.2
+          imagePullPolicy: IfNotPresent
+          # Image ENTRYPOINT is ["java"]; pass JVM flags via args
+          args:
+            - "-jar"
+            - "DynamoDBLocal.jar"
+            - "-sharedDb"
+            - "-dbPath"
+            - "/home/dynamodblocal/data"
+          ports:
+            - name: dynamodb
+              containerPort: 8000
+              protocol: TCP
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          # DynamoDB Local returns HTTP 400 on unauthenticated GET /, so use tcpSocket probes
+          startupProbe:
+            tcpSocket:
+              port: dynamodb
+            failureThreshold: 12 # Number of consecutive failures before the pod is considered failed
+            periodSeconds: 5    # How often (in seconds) to perform the probe
+          readinessProbe:
+            tcpSocket:     # Use TCP socket probe instead of HTTP GET because DynamoDB Local returns HTTP 400 on unauthenticated GET /
+              port: dynamodb
+            periodSeconds: 10       
+            timeoutSeconds: 3    # How long to wait for a response before considering the probe failed
+          livenessProbe:          
+            tcpSocket:
+              port: dynamodb
+            periodSeconds: 20
+            timeoutSeconds: 3
+          volumeMounts:
+            - name: data
+              mountPath: /home/dynamodblocal/data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+        labels:
+          app.kubernetes.io/name: carts-dynamodb
+          app.kubernetes.io/part-of: retail-store
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        storageClassName: ebs-gp3
+        resources:
+          requests:
+            storage: 5Gi

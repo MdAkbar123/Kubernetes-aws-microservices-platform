@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ui-config
+  namespace: retail-app
+  labels:
+    app.kubernetes.io/name: ui
+    app.kubernetes.io/part-of: retail-store
+    tier: application
+data:
+  RETAIL_UI_THEME: "default"
+  RETAIL_UI_ENDPOINTS_CATALOG: "http://catalog.retail-app.svc.cluster.local:80"
+  RETAIL_UI_ENDPOINTS_CARTS: "http://carts.retail-app.svc.cluster.local:80"
+  RETAIL_UI_ENDPOINTS_ORDERS: "http://orders.retail-app.svc.cluster.local:80"
+  RETAIL_UI_ENDPOINTS_CHECKOUT: "http://checkout.retail-app.svc.cluster.local:80"

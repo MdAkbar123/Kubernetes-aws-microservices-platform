@@ -1,0 +1,12 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: kong
+  labels:
+    app.kubernetes.io/part-of: retail-store
+  annotations:
+    # Marks this GatewayClass as unmanaged by an automated Gateway provisioner;
+    # Kong Ingress Controller reconciles Gateways targeting it against your Kong Gateway deployment
+    konghq.com/gatewayclass-unmanaged: "true"
+spec:
+  controllerName: konghq.com/kic-gateway-controller

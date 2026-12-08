@@ -1,0 +1,41 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: retail-store-alerts
+  namespace: observability
+  labels:
+    app.kubernetes.io/part-of: retail-store
+spec:
+  groups:
+    - name: retail-workload-health
+      interval: 30s
+      rules:
+        - alert: RetailPodRestartingFrequently
+          expr: |
+            increase(kube_pod_container_status_restarts_total{namespace=~"retail-app|retail-data"}[15m]) > 2
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Pod {{ $labels.pod }} in {{ $labels.namespace }} is restarting repeatedly"
+            description: "Container {{ $labels.container }} in pod {{ $labels.pod }} ({{ $labels.namespace }}) restarted more than 2 times in the last 15 minutes."
+
+        - alert: RetailPodNotReady
+          expr: |
+            kube_pod_status_ready{namespace=~"retail-app|retail-data", condition="true"} == 0
+          for: 3m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Pod {{ $labels.pod }} in {{ $labels.namespace }} is NotReady"
+            description: "Pod {{ $labels.pod }} in namespace {{ $labels.namespace }} has remained unready for over 3 minutes."
+
+        - alert: RetailPodStuckPending
+          expr: |
+            kube_pod_status_phase{namespace=~"retail-app|retail-data", phase="Pending"} == 1
+          for: 3m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Pod {{ $labels.pod }} in {{ $labels.namespace }} is stuck Pending"
+            description: "Check node taints, affinity, ResourceQuota, or EBS gp3 PVC binding for pod {{ $labels.pod }}."

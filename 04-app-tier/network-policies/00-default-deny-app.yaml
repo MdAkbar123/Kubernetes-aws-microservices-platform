@@ -1,0 +1,14 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-app
+  namespace: retail-app
+  labels:
+    app.kubernetes.io/part-of: retail-store
+spec:
+  podSelector: {}
+  #empty map: Matches all Pods in the namespace where this NetworkPolicy is applied.
+  policyTypes:
+    - Ingress
+    - Egress
+  #listed without any allow rules, zero incoming or outgoing connections are permitted by this policy.

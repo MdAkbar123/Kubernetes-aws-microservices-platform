@@ -1,0 +1,35 @@
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: retail-app-limits
+  namespace: retail-app
+  labels:
+    app.kubernetes.io/part-of: retail-store
+spec:
+  limits:
+    - type: Container
+      # Injected automatically when a container omits limits
+      default:
+        cpu: 400m #means 400 millicores (or 0.4 of a single CPU core), which equals 40% of one full vCPU.
+        memory: 512Mi
+      # Injected automatically when a container omits requests
+      defaultRequest:
+        cpu: 100m
+        memory: 128Mi
+      # Hard per-container bounds (leaves headroom for Java Spring Boot services up to 1Gi)
+      min:
+        cpu: 50m
+        memory: 64Mi
+      max:
+        cpu: "1"
+        memory: 1Gi
+      # Prevents extreme overcommitment (limit cannot exceed 4x request)
+      maxLimitRequestRatio:
+        cpu: "4"
+        memory: "4"
+
+    - type: Pod
+      # Cap total resources across all containers in a single pod (app + sidecars)
+      max:
+        cpu: "2"
+        memory: 2Gi

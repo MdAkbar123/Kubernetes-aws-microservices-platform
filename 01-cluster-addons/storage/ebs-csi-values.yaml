@@ -1,0 +1,11 @@
+controller:
+  region: ap-south-1 # Replace with your AWS region
+  replicaCount: 1
+  # Uncomment ONLY if you keep EC2 IMDSv2 hop-limit=1 and use an IAM user Secret instead
+  # awsAccessSecret:
+  #   name: aws-secret
+  #   keyId: key_id
+  #   accessKey: access_key
+
+node:
+  tolerateAllTaints: true

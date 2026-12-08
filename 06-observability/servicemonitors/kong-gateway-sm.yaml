@@ -1,0 +1,19 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: kong-controller-metrics
+  namespace: observability
+  labels:
+    app.kubernetes.io/part-of: retail-store
+spec:
+  namespaceSelector:
+    matchNames:
+      - kong-system
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: controller
+  endpoints:
+    - port: cmetrics
+      path: /metrics
+      interval: 15s
+      scrapeTimeout: 10s

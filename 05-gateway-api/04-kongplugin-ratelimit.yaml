@@ -1,0 +1,13 @@
+apiVersion: configuration.konghq.com/v1
+kind: KongPlugin
+metadata:
+  name: storefront-rate-limit
+  namespace: kong-system
+  labels:
+    app.kubernetes.io/part-of: retail-store
+plugin: rate-limiting
+config:
+  minute: 120
+  policy: local
+  fault_tolerant: true
+  hide_client_headers: false

@@ -1,0 +1,61 @@
+#can kubectl exec into it and test connectivity, DNS, NetworkPolicies, and API permissions from 
+#inside the same namespace and node pool as your retail-app workloads.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: netshoot-debug
+  namespace: retail-app
+  labels:
+    app.kubernetes.io/name: netshoot-debug
+    app.kubernetes.io/part-of: retail-store
+    tier: debug
+spec:
+  serviceAccountName: debug-sa
+  # Explicitly enabled so you can test RBAC permissions bound to debug-sa against the K8s API
+  automountServiceAccountToken: true
+
+  # Schedule onto general app workers (same tier as retail-app microservices)
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: workload
+                operator: In
+                values:
+                  - general
+
+  # Keep pod restartable only on failure; delete cleanly when done debugging
+  restartPolicy: Never
+
+  containers:
+    - name: netshoot
+      image: nicolaka/netshoot:latest
+      imagePullPolicy: IfNotPresent
+      command:
+        - /bin/sh
+        - -c
+        - "trap : TERM INT; sleep infinity & wait"
+      # Explicitly fits within retail-app-limits (LimitRange):
+      # defaultRequest is 100m CPU / 128Mi RAM, default limit is 400m CPU / 512Mi RAM
+      resources:
+        requests:
+          cpu: 100m
+          memory: 128Mi
+        limits:
+          cpu: 400m
+          memory: 512Mi
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop:
+            - ALL
+      volumeMounts:
+        - name: tmp-volume
+          mountPath: /tmp
+  volumes:
+    - name: tmp-volume
+      emptyDir:
+        medium: Memory
+        sizeLimit: 64Mi

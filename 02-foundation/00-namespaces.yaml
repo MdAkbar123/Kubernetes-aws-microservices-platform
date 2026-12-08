@@ -1,0 +1,58 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: retail-app
+  labels:
+    app.kubernetes.io/part-of: retail-store 
+    # a recommended Kubernetes label used to specify the name of a higher-level application that a given resource belongs to
+    tier: application
+    monitoring: enabled
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: retail-data
+  labels:
+    app.kubernetes.io/part-of: retail-store
+    tier: database
+    monitoring: enabled
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kong-system
+  labels:
+    app.kubernetes.io/part-of: retail-store
+    tier: ingress
+    monitoring: enabled
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: observability
+  labels:
+    app.kubernetes.io/part-of: retail-store
+    tier: observability
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: chaos-testing
+  labels:
+    app.kubernetes.io/part-of: retail-store
+    tier: resilience
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+   name: cnpg-system
+spec:
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+   name: rabbitmq-system
+spec:
+
+
+

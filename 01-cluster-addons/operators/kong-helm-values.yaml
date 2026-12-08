@@ -1,0 +1,17 @@
+controller:
+  replicaCount: 1
+
+gateway:
+  replicaCount: 2
+  proxy:
+    type: NodePort
+    http:
+      enabled: true
+      servicePort: 80
+      containerPort: 8000
+      nodePort: 30080
+    tls:
+      enabled: true
+      servicePort: 443
+      containerPort: 8443
+      nodePort: 30443

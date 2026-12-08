@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: carts-dynamodb
+  namespace: retail-data
+  labels:
+    app.kubernetes.io/name: carts-dynamodb
+    app.kubernetes.io/part-of: retail-store
+    tier: database
+spec:
+  clusterIP: None
+  #Setting clusterIP: None creates a Headless Service in Kubernetes.
+  #Instead of assigning a single virtual IP address and load-balancing traffic across pods, 
+  #a Headless Service lets clients connect directly to the individual pods behind it.
+  #When an application queries carts-dynamodb.retail-data.svc.cluster.local, 
+  #Kubernetes DNS returns the individual IP addresses (A/AAAA records) of every pod matching app.kubernetes.io/name: carts-dynamodb instead of a single service IP.
+  selector:
+    app.kubernetes.io/name: carts-dynamodb
+  ports:
+    - name: dynamodb
+      port: 8000
+      targetPort: dynamodb
+      protocol: TCP
+      #Using a named targetPort (like dynamodb) instead of a hardcoded number (like 8000) decouples the Service from the Pod's internal port configuration,
+      #making your manifests easier to maintain and less prone to breaking during updates.

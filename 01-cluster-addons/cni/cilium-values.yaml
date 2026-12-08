@@ -1,0 +1,12 @@
+ipam:
+  mode: cluster-pool
+  operator:
+    clusterPoolIPv4PodCIDRList:
+      - 10.244.0.0/16
+
+operator:
+  replicas: 1
+
+# Keep Hubble off initially to save RAM on worker nodes; enable later for flow tracing
+hubble:
+  enabled: false

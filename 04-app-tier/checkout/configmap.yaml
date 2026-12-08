@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: checkout-config
+  namespace: retail-app
+  labels:
+    app.kubernetes.io/name: checkout
+    app.kubernetes.io/part-of: retail-store
+data:
+  RETAIL_CHECKOUT_PERSISTENCE_PROVIDER: "redis"
+  RETAIL_CHECKOUT_ENDPOINTS_ORDERS: "http://orders.retail-app.svc.cluster.local"

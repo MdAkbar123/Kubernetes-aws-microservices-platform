@@ -1,0 +1,64 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/postgresql.cnpg.io/cluster_v1.json
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: orders-postgres
+  namespace: retail-data
+  labels:
+    app.kubernetes.io/name: orders-postgres
+    app.kubernetes.io/part-of: retail-store
+    tier: database
+spec:
+  # Set to 1 for your single database worker (bump to 2 to test streaming replication)
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:17.12-minimal-trixie
+
+  bootstrap:
+    initdb:
+      database: orders
+      owner: orders_user
+      secret:
+        name: orders-postgres-secret
+
+  # Tuned to stay comfortably inside the 768Mi container memory limit
+  postgresql:
+    parameters:
+      max_connections: "100"
+      shared_buffers: "128MB"
+      effective_cache_size: "384MB"
+      work_mem: "4MB"
+
+  storage:
+    size: 10Gi
+    storageClass: ebs-gp3
+
+  resources:
+    requests:
+      cpu: 200m
+      memory: 512Mi
+    limits:
+      cpu: 500m
+      memory: 768Mi
+
+  # Isolate onto k8s-worker-3 (tainted with workload=database:NoSchedule)
+  affinity:
+    # Disabled so scaling to 2 replicas still schedules on your single DB worker
+    enablePodAntiAffinity: false
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: workload
+                operator: In
+                values:
+                  - database
+    tolerations:
+      - key: workload
+        operator: Equal
+        value: database
+        effect: NoSchedule
+
+  # Uncomment in Phase 6 after kube-prometheus-stack installs the PodMonitor CRD
+  # monitoring:
+  #   enablePodMonitor: true

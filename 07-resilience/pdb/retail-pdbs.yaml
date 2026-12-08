@@ -1,0 +1,27 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: retail-app-pdb
+  namespace: retail-app
+  labels:
+    app.kubernetes.io/part-of: retail-store
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/part-of: retail-store
+      tier: application
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: retail-data-pdb
+  namespace: retail-data
+  labels:
+    app.kubernetes.io/part-of: retail-store
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/part-of: retail-store
+      tier: database

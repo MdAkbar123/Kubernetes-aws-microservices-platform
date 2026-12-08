@@ -1,0 +1,43 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: retail-app-debugger
+  namespace: retail-app
+  labels:
+    app.kubernetes.io/part-of: retail-store
+rules:
+  # Core resources needed for troubleshooting (secrets and pods/exec intentionally excluded)
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "services", "endpoints", "events", "configmaps"]
+    verbs: ["get", "list", "watch"]
+
+  # Workload controllers
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets"]
+    verbs: ["get", "list", "watch"]
+
+  # Modern service discovery backend
+  - apiGroups: ["discovery.k8s.io"]
+    resources: ["endpointslices"]
+    verbs: ["get", "list", "watch"]
+
+  # Inspect HPA scaling status during load tests
+  - apiGroups: ["autoscaling"]
+    resources: ["horizontalpodautoscalers"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: bind-debug-sa-retail-app
+  namespace: retail-app
+  labels:
+    app.kubernetes.io/part-of: retail-store
+subjects:
+  - kind: ServiceAccount
+    name: debug-sa
+    namespace: retail-app
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: retail-app-debugger

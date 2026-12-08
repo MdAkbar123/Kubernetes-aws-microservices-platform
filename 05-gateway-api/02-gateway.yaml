@@ -1,0 +1,29 @@
+
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: retail-gateway
+  namespace: kong-system
+  labels:
+    app.kubernetes.io/part-of: retail-store
+spec:
+  gatewayClassName: kong
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces:
+          from: Same
+    # Uncomment once 05-gateway-api/01-tls-secret.yaml is created and applied:
+    # - name: https
+    #   protocol: HTTPS
+    #   port: 443
+    #   tls:
+    #     mode: Terminate
+    #     certificateRefs:
+    #       - kind: Secret
+    #         name: retail-store-tls
+    #   allowedRoutes:
+    #     namespaces:
+    #       from: Same

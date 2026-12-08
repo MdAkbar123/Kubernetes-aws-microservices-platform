@@ -1,0 +1,60 @@
+apiVersion: rabbitmq.com/v1beta1
+kind: RabbitmqCluster
+metadata:
+  name: orders-rabbitmq
+  namespace: retail-data
+  labels:
+    app.kubernetes.io/name: orders-rabbitmq
+    app.kubernetes.io/part-of: retail-store
+    tier: database
+spec:
+  replicas: 1
+  image: rabbitmq:4.3.8-management
+
+  service:
+    type: ClusterIP
+
+  persistence:
+    storageClassName: ebs-gp3
+    storage: 5Gi
+
+  # Keep memory request == limit so RabbitMQ's memory watermark matches the Linux cgroup limit
+  resources:
+    requests:
+      cpu: 200m
+      memory: 512Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+  rabbitmq:
+    additionalConfig: |
+      # Trigger publisher flow control before hitting the 512Mi container OOM limit
+      vm_memory_high_watermark.relative = 0.6
+      # Operator defaults to 2GB; 1GB leaves 4GB usable on a 5Gi gp3 volume
+      disk_free_limit.absolute = 1GB
+
+  # Isolate onto k8s-worker-3 (tainted with workload=database:NoSchedule)
+  tolerations:
+    - key: workload
+      operator: Equal
+      value: database
+      effect: NoSchedule
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: workload
+                operator: In
+                values:
+                  - database
+  override:
+    statefulSet:
+      spec:
+        template:
+          metadata:
+            labels:
+              app.kubernetes.io/name: orders-rabbitmq
+              app.kubernetes.io/part-of: retail-store
+              tier: database

@@ -1,0 +1,50 @@
+# Scrapes /actuator/prometheus on Spring Boot services (ui, carts, orders)
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: retail-springboot-apps
+  namespace: observability
+  labels:
+    app.kubernetes.io/part-of: retail-store
+spec:
+  namespaceSelector:
+    matchNames:
+      - retail-app
+  selector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values:
+          - ui
+          - carts
+          - orders
+  endpoints:
+    - port: http
+      path: /actuator/prometheus
+      interval: 15s
+      scrapeTimeout: 10s
+---
+# Scrapes /metrics on Go (catalog) and NestJS (checkout) services
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: retail-go-node-apps
+  namespace: observability
+  labels:
+    app.kubernetes.io/part-of: retail-store
+spec:
+  namespaceSelector:
+    matchNames:
+      - retail-app
+  selector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values:
+          - catalog
+          - checkout
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
+      scrapeTimeout: 10s
