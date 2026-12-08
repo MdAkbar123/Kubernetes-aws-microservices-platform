@@ -1,0 +1,16 @@
+# Local secret manifests generated from *.example.yaml templates
+03-data-tier/secrets/*.yaml
+!03-data-tier/secrets/*.example.yaml
+04-app-tier/*/secret.yaml
+05-gateway-api/01-tls-secret.yaml
+*.pem
+*.key
+*.crt
+
+# Terraform state and provider cache
+00-infra/terraform/.terraform/
+00-infra/terraform/.terraform.lock.hcl
+00-infra/terraform/*.tfstate
+00-infra/terraform/*.tfstate.*
+00-infra/terraform/*.tfvars
+!00-infra/terraform/*.tfvars.example
