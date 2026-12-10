@@ -62,7 +62,7 @@ flowchart TB
 | Layer | Technology / Image |
 | :--- | :--- |
 | **Infrastructure (IaC)** | Terraform (`hashicorp/aws ~> 5.0`, `tls ~> 4.0`, `local ~> 2.0`) — VPC, public subnets, SGs, IAM, EC2, NLB |
-| **Bootstrap & Runtime** | `kubeadm` (Kubernetes `v1.37`), `containerd` on Ubuntu 24.04 ARM64 (`t4g`) |
+| **Bootstrap & Runtime** | `kubeadm` (Kubernetes `v1.37.4`), `containerd` on Ubuntu 24.04 ARM64 (`t4g`) |
 | **CNI & Network Security** | Cilium CNI (eBPF dataplane + stateful `NetworkPolicy` enforcement, `policyCIDRMatchMode: [nodes]`) |
 | **Storage** | AWS EBS CSI Driver (`node.hostNetwork: true`, `ebs-gp3` default `StorageClass`, `WaitForFirstConsumer`, encrypted) |
 | **Ingress & Gateway API** | AWS NLB, Kong Ingress Controller (`konghq.com/kic-gateway-controller`), Gateway API `v1.5.1` (`v1`) |
@@ -219,8 +219,11 @@ helm upgrade --install aws-ebs-csi-driver aws-ebs-csi-driver/aws-ebs-csi-driver 
 
 kubectl apply -f k8s/01-cluster-addons/storage/storageclass-gp3.yaml
 
-# 3. Install Metrics Server (patched with --kubelet-insecure-tls)
+# 3. Install Metrics Server and patch with --kubelet-insecure-tls
 kubectl apply -f k8s/01-cluster-addons/metrics-server/metrics-server.yaml
+kubectl patch deployment metrics-server -n kube-system --type='json' \
+  -p='[{"op": "add", "path": "/spec/template/spec/containers/0/args/-", "value": "--kubelet-insecure-tls"}]'
+kubectl -n kube-system rollout status deployment/metrics-server
 
 # 4. Install cert-manager (required by RabbitMQ Cluster Operator webhook Certificates)
 helm repo add jetstack https://charts.jetstack.io
@@ -232,6 +235,7 @@ helm upgrade --install cert-manager jetstack/cert-manager \
   --wait
 
 # 5. Install Gateway API CRDs (v1.5.1), Kong, CloudNativePG, and RabbitMQ Operator
+chmod +x k8s/01-cluster-addons/operators/install-operators.sh
 ./k8s/01-cluster-addons/operators/install-operators.sh
 ```
 
