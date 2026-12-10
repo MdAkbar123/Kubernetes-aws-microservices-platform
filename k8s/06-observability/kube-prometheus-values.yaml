@@ -1,5 +1,5 @@
 grafana:
-  adminPassword: "CHANGE_ME_GRAFANA_ADMIN_PASSWORD"
+  adminPassword: "ADMIN_PASSWORD"
   persistence:
     enabled: true
     storageClassName: ebs-gp3
