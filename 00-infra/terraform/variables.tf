@@ -40,7 +40,13 @@ variable "public_subnet_cidrs" {
 }
 
 variable "ssh_key_name" {
-  description = "Existing EC2 key pair name for SSH access to cluster nodes (optional if using SSM)."
+  description = "Optional existing EC2 key pair name. When null, Terraform generates a new SSH key pair and registers it with AWS."
+  type        = string
+  default     = null
+}
+
+variable "ssh_private_key_path" {
+  description = "Local filesystem path where the generated SSH private key (.pem) is written when ssh_key_name is null."
   type        = string
   default     = null
 }
@@ -76,9 +82,9 @@ variable "worker_instance_type" {
 }
 
 variable "imds_hop_limit" {
-  description = "IMDSv2 HTTP PUT response hop limit. Set to 2 so containerized EBS CSI controller pods can retrieve IAM credentials."
+  description = "IMDSv2 HTTP PUT response hop limit. Set to 3 so containerized EBS CSI controller pods behind Cilium's veth/eBPF path can retrieve IAM credentials."
   type        = number
-  default     = 2
+  default     = 3
 
   validation {
     condition     = var.imds_hop_limit >= 1 && var.imds_hop_limit <= 64
@@ -88,6 +94,12 @@ variable "imds_hop_limit" {
 
 variable "enable_ssm_access" {
   description = "Attach AmazonSSMManagedInstanceCore to the node IAM role for AWS SSM Session Manager access."
+  type        = bool
+  default     = true
+}
+
+variable "enable_auto_bootstrap" {
+  description = "Automatically upload and execute 00-infra/scripts on k8s-cp-1 and k8s-worker-{1,2,3} after EC2 instances boot."
   type        = bool
   default     = true
 }

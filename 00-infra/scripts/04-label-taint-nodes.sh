@@ -28,10 +28,16 @@ kubectl cluster-info >/dev/null
 
 ALL_NODES=("${CP_NODE}" "${GENERAL_WORKERS[@]}" "${DB_WORKER}")
 for node in "${ALL_NODES[@]}"; do
-  if ! kubectl get node "${node}" >/dev/null 2>&1; then
-    echo "ERROR: Node '${node}' is not registered in the cluster yet." >&2
-    exit 1
-  fi
+  for attempt in $(seq 1 20); do
+    if kubectl get node "${node}" >/dev/null 2>&1; then
+      break
+    fi
+    if [[ "${attempt}" -eq 20 ]]; then
+      echo "ERROR: Node '${node}' is not registered in the cluster after 60s." >&2
+      exit 1
+    fi
+    sleep 3
+  done
 done
 
 echo "==> Labeling general application workers: ${GENERAL_WORKERS[*]}"

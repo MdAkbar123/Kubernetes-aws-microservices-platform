@@ -68,3 +68,34 @@ output "nlb_arn" {
   description = "ARN of the internet-facing Network Load Balancer."
   value       = aws_lb.kong_nlb.arn
 }
+
+output "ssh_key_name" {
+  description = "Name of the EC2 key pair attached to the cluster instances."
+  value       = local.create_ssh_key ? aws_key_pair.k8s_nodes[0].key_name : var.ssh_key_name
+}
+
+output "ssh_private_key_path" {
+  description = "Path to the generated SSH private key (.pem) file (null when an existing ssh_key_name was provided)."
+  value       = local.create_ssh_key ? local_sensitive_file.ssh_private_key[0].filename : null
+}
+
+output "ssh_commands" {
+  description = "Ready-to-run SSH commands for each node after provisioning."
+  value = {
+    for name, instance in aws_instance.k8s_nodes : name => (
+      local.create_ssh_key
+      ? "ssh -i ${local_sensitive_file.ssh_private_key[0].filename} ubuntu@${instance.public_ip}"
+      : "ssh ubuntu@${instance.public_ip}"
+    )
+  }
+}
+
+output "auto_bootstrap_enabled" {
+  description = "Whether Terraform automatically ran 00-infra/scripts on the nodes."
+  value       = var.enable_auto_bootstrap
+}
+
+output "kubeconfig_scp_command" {
+  description = "Command to copy kubeconfig from k8s-cp-1 to your local workstation."
+  value       = "scp -i ${local.ssh_private_key_path} ubuntu@${aws_instance.k8s_nodes["k8s-cp-1"].public_ip}:~/.kube/config ~/.kube/retail-k8s-config"
+}

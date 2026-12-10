@@ -40,20 +40,23 @@ EOF
 sysctl --system >/dev/null
 
 echo "==> [4/6] Installing containerd and enabling SystemdCgroup"
-apt-get update -y
-apt-get install -y apt-transport-https ca-certificates curl gpg jq containerd
+apt-get -o DPkg::Lock::Timeout=180 update -y
+apt-get -o DPkg::Lock::Timeout=180 install -y apt-transport-https ca-certificates curl gpg jq containerd
 
 mkdir -p /etc/containerd
-containerd config default > /etc/containerd/config.toml
-sed -i 's/SystemdCgroup = false/SystemdCgroup = true/' /etc/containerd/config.toml
+if [[ ! -f /etc/containerd/config.toml ]] || ! grep -q 'SystemdCgroup = true' /etc/containerd/config.toml; then
+  containerd config default > /etc/containerd/config.toml
+  sed -i 's/SystemdCgroup = false/SystemdCgroup = true/' /etc/containerd/config.toml
 
-if ! grep -q 'SystemdCgroup = true' /etc/containerd/config.toml; then
-  echo "ERROR: Failed to enable SystemdCgroup = true in /etc/containerd/config.toml." >&2
-  exit 1
+  if ! grep -q 'SystemdCgroup = true' /etc/containerd/config.toml; then
+    echo "ERROR: Failed to enable SystemdCgroup = true in /etc/containerd/config.toml." >&2
+    exit 1
+  fi
+
+  systemctl restart containerd
 fi
 
-systemctl enable containerd
-systemctl restart containerd
+systemctl enable --now containerd
 
 echo "==> [5/6] Configuring pkgs.k8s.io repository (${K8S_VERSION}) and installing Kubernetes packages"
 mkdir -p -m 0755 /etc/apt/keyrings
@@ -64,8 +67,8 @@ chmod 0644 /etc/apt/keyrings/kubernetes-apt-keyring.gpg
 echo "deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/${K8S_VERSION}/deb/ /" \
   > /etc/apt/sources.list.d/kubernetes.list
 
-apt-get update -y
-apt-get install -y --allow-change-held-packages kubelet kubeadm kubectl
+apt-get -o DPkg::Lock::Timeout=180 update -y
+apt-get -o DPkg::Lock::Timeout=180 install -y --allow-change-held-packages kubelet kubeadm kubectl
 apt-mark hold kubelet kubeadm kubectl
 
 echo "==> [6/6] Enabling kubelet service"

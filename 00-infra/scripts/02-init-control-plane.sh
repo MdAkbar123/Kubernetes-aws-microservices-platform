@@ -23,6 +23,15 @@ fi
 
 if [[ -f /etc/kubernetes/admin.conf ]]; then
   echo "INFO: /etc/kubernetes/admin.conf already exists; control plane appears initialized."
+  if [[ -n "${SUDO_USER:-}" && "${SUDO_USER}" != "root" ]]; then
+    TARGET_HOME="$(getent passwd "${SUDO_USER}" | cut -d: -f6)"
+    if [[ -n "${TARGET_HOME}" && ! -f "${TARGET_HOME}/.kube/config" ]]; then
+      mkdir -p "${TARGET_HOME}/.kube"
+      cp -f /etc/kubernetes/admin.conf "${TARGET_HOME}/.kube/config"
+      chown -R "${SUDO_USER}:${SUDO_USER}" "${TARGET_HOME}/.kube"
+      chmod 0600 "${TARGET_HOME}/.kube/config"
+    fi
+  fi
   exit 0
 fi
 
